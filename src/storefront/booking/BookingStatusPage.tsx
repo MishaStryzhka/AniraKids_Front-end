@@ -1,3 +1,4 @@
+import {DetailSkeleton} from '../LoadingPanels';
 import styled from 'styled-components';
 import {useAuth} from '../../hooks/useAuth';
 import {loadGuestReservationLinks} from './guestReservationLinks';
@@ -43,9 +44,9 @@ export function BookingStatusPage() {
   useLiveReservation(valid?number+(accountMode?auth.token:token):null,()=>{if(!result.loading)result.reload();},false);
   return <Page><Content>
     <Title>Vaše rezervace</Title>
-    <Panel>
+    {(accountMode && auth.isRefreshing) || (valid && result.loading && !result.data) ?
+      <DetailSkeleton label="Ověřování aktuálního stavu…"/> : <Panel>
       {accountMode&&!auth.isLoggedIn?<Copy>Pro zobrazení rezervace se <RouteLink to="/ucet">přihlaste</RouteLink>.</Copy>:!valid ? <Copy role="alert">Odkaz na rezervaci není úplný. Otevřete svůj uložený odkaz nebo nás kontaktujte.</Copy>
-        : result.loading && !result.data ? <Copy role="status">Ověřování aktuálního stavu…</Copy>
         : result.error ? <>
           <Copy role="alert">Rezervaci se nepodařilo načíst. Zkontrolujte odkaz nebo nás kontaktujte. Nevytvářejte kvůli tomu novou rezervaci.</Copy>
           <Button onClick={result.reload}>Zkusit znovu</Button>
@@ -59,7 +60,7 @@ export function BookingStatusPage() {
           {result.data.fittingDiscount ? <Copy>Započtená platba za zkoušku {result.data.fittingDiscount.number}: −200 Kč</Copy> : null}
           <FulfillmentSummary value={result.data}/>
         </> : null}
-    </Panel>
+    </Panel>}
     {result.data && !result.error && valid ? <Panel>
           <ReceiptPaymentInformation receipt={result.data} onUpdated={result.reload} access={accountMode?{kind:'account',token:auth.token}:{kind:'guest',token}} />
           <Button disabled={result.loading} onClick={result.reload}>{result.loading ? 'Ověřování stavu…' : 'Aktualizovat stav rezervace'}</Button>

@@ -41,7 +41,7 @@ export const MainTitle = styled.h1`
   font-size: 70px;
   /*  */
   font-weight: 600;
-  line-height: normal;
+  line-height: 1.2;
   text-transform: uppercase;
   margin-bottom: 16px;
 

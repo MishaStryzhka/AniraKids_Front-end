@@ -1,3 +1,4 @@
+import {Skeleton} from '../design-system/components/Skeleton';
 import {useSiteSettings,SiteSectionGate} from '../siteSettings/SiteSettingsProvider';
 import type {SectionKey,FilterKey} from '../siteSettings/siteSettings';
 import { ArrowUpDown, SlidersHorizontal } from 'lucide-react';
@@ -17,26 +18,8 @@ import { PublicApiError, type CatalogueQuery, type ProductCard, } from './api/pu
 import { useInfiniteCatalogue } from './useInfiniteCatalogue';
 import { Actions, Alert, Copy, Heading, Page, RouteLink, Stack, Title, } from './storefrontStyles';
 import { productPath, routes } from '../navigation/routes';
-export const Grid = styled.ul `
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: ${t.space[6]};
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  @media (min-width: 1024px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  @media (max-width: 479px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  > li {
-    min-inline-size: 0;
-    display: grid;
-    gap: ${t.space[3]};
-    align-content: start;
-  }
-`;
+import {Grid, ProductGridSkeleton} from './ProductGrid';
+export {Grid} from './ProductGrid';
 const Cover = styled.div `
   aspect-ratio: 3/4;
   display: grid;
@@ -184,7 +167,15 @@ const sorts = [['name', 'Podle názvu'], ['newest', 'Nejnovější'], ['priceAsc
 function sectionFor(path:string,search:string):SectionKey|null{
  return path===routes.dresses?'girlsDresses':path===routes.suits?'suits':path===routes.familyLooks?'familyLooks':path.split('/')[1]==='forWomen'&&new URLSearchParams(search).get('category')==='dress'?'womenDresses':null;
 }
-export function CataloguePage(){const {pathname,search}=useLocation();const section=sectionFor(pathname,search);return section?<SiteSectionGate section={section}><CatalogueContent/></SiteSectionGate>:<CatalogueContent/>;}
+export function CataloguePage(){const {pathname,search}=useLocation();const section=sectionFor(pathname,search);
+ const {loading}=useSiteSettings();
+ if(section && loading) return <CataloguePageLayout>
+   <Skeleton $height={t.component.breadcrumb.minHeight} $width="150px"/>
+   <CatalogueHeader><CatalogueTitle as="div"><Skeleton $width="50%" $height="1lh"/></CatalogueTitle><Skeleton $width="96px" $height="44px"/></CatalogueHeader>
+   <Copy as="div"><Skeleton $width="130px" $height="1lh"/></Copy>
+   <ProductGridSkeleton label="Načítání sekce…"/>
+ </CataloguePageLayout>;
+ return section?<SiteSectionGate section={section}><CatalogueContent/></SiteSectionGate>:<CatalogueContent/>;}
 function CatalogueContent() {
     const { pathname, search } = useLocation();
     const [params, setParams] = useSearchParams();
@@ -326,7 +317,7 @@ function CatalogueContent() {
       </Filters>}
       <Products>
 
-        {invalid ? <Alert role="alert">{invalid}<Button variant="secondary" onClick={reset}>Zrušit filtry</Button></Alert> : result.loading ? <Copy role="status">Načítání produktů…</Copy> : result.error && !result.data ? <Alert role="alert"><Heading>Produkty se nepodařilo načíst</Heading><Copy>{result.error instanceof PublicApiError && result.error.code === 'NOT_CONFIGURED' ? 'Katalog nyní není dostupný.' : 'Zkuste to prosím znovu.'}</Copy><Button onClick={result.reload}>Zkusit znovu</Button></Alert> : result.data?.items.length ? <Grid>{result.data.items.map(product => <li key={product.id}>
+        {invalid ? <Alert role="alert">{invalid}<Button variant="secondary" onClick={reset}>Zrušit filtry</Button></Alert> : result.loading ? <ProductGridSkeleton/> : result.error && !result.data ? <Alert role="alert"><Heading>Produkty se nepodařilo načíst</Heading><Copy>{result.error instanceof PublicApiError && result.error.code === 'NOT_CONFIGURED' ? 'Katalog nyní není dostupný.' : 'Zkuste to prosím znovu.'}</Copy><Button onClick={result.reload}>Zkusit znovu</Button></Alert> : result.data?.items.length ? <Grid>{result.data.items.map(product => <li key={product.id}>
           <div style={{ position: 'relative' }}><span style={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}><FavoriteButton id={product.id} name={product.name} /></span><RouteLink to={productPath(product.slug)}
                   state={{ catalogueReturnTo: pathname + search }} aria-label={`Prohlédnout ${product.name}`} style={{ display: 'block', padding: 0 }}><ProductImage product={product}/></RouteLink></div><Heading>{product.name}</Heading>
           {product.color && <Copy>{product.color}</Copy>}

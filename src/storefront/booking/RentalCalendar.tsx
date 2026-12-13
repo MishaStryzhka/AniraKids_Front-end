@@ -1,3 +1,4 @@
+import {Skeleton, LoadingStatus} from '../../design-system/components/Skeleton';
 import { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { designTokens as t } from '../../design-system/tokens/designTokens';
@@ -125,7 +126,8 @@ export function RentalCalendar({ selection, selections, enabled, onChange }: {
       <Nav type="button" aria-label="Následující měsíc"
         disabled={visibleMonth >= '9998-12'} onClick={() => move(1)}>›</Nav>
     </Header>
-    {read.loading || !enabled || choosingEnd || !selection.startDate || !selection.endDate ? <Copy role="status">{read.loading ? 'Načítání dostupných dnů…' : prompt}</Copy> : null}
+    {read.loading && <LoadingStatus>Načítání dostupných dnů…</LoadingStatus>}
+    {!enabled || choosingEnd || !selection.startDate || !selection.endDate ? <Copy role="status">{prompt}</Copy> : null}
     {read.error ? <div role="alert">
       <Copy>Dostupné dny se nepodařilo načíst.</Copy>
       <Button variant="secondary" onClick={read.reload}>Načíst dostupné dny znovu</Button>
@@ -160,7 +162,7 @@ export function RentalCalendar({ selection, selections, enabled, onChange }: {
             if(selection.rentalMode==='studio') onChange(date,date);
             else if (choosingEnd) onChange(selection.startDate, date);
             else onChange(date, '');
-          }}>{Number(date.slice(-2))}</Day>;
+          }}>{read.loading ? <Skeleton $height="42px"/> : Number(date.slice(-2))}</Day>;
       })}
     </Grid>
     {conflicts.length > 0 ? <ConflictNotice role="status">

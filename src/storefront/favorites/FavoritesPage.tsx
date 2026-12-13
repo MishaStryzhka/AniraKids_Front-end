@@ -1,3 +1,4 @@
+import {ProductGridSkeleton} from '../ProductGrid';
 import styled from 'styled-components';
 import { ResumeReservationLink } from '../booking/ResumeReservationLink';
 import { Breadcrumbs } from '../../design-system/components/Breadcrumbs';
@@ -25,7 +26,7 @@ export function FavoritesPage() {
     <Breadcrumbs items={[{ label: 'Domů', to: routes.home }, { label: 'Oblíbené' }]} />
     <Title>Oblíbené</Title>
     <FavoritesFeedback />
-    {favorites.loading || result.loading ? <Copy role="status">Načítání oblíbených…</Copy> : result.error ? <Alert role="alert"><Copy>Produkty se nepodařilo načíst.</Copy><Button onClick={result.reload}>Zkusit znovu</Button></Alert> : !favorites.error && !favorites.ids.length ? <><Heading>Zatím nemáte žádné oblíbené produkty</Heading><RouteLink to={routes.newArrivals}>Prohlédnout nabídku</RouteLink></> : null}
+    {(favorites.loading && !result.data) || result.loading ? <ProductGridSkeleton count={Math.min(favorites.ids.length || 3,6)} label="Načítání oblíbených…"/> : result.error ? <Alert role="alert"><Copy>Produkty se nepodařilo načíst.</Copy><Button onClick={result.reload}>Zkusit znovu</Button></Alert> : !favorites.error && !favorites.ids.length ? <><Heading>Zatím nemáte žádné oblíbené produkty</Heading><RouteLink to={routes.newArrivals}>Prohlédnout nabídku</RouteLink></> : null}
     {!result.loading && result.data && <>
       {result.data.items.length < favorites.ids.length && <Copy>Některé uložené produkty nyní nejsou v nabídce. Můžete je odebrat srdíčkem.</Copy>}
       <Grid>{result.data.items.map(product => <li key={product.id}>

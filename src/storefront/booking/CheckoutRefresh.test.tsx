@@ -1,11 +1,12 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter, Routes, Route} from 'react-router-dom';
 import {BookingPage} from './BookingPage';
 import {BookingStatusPage, reservationStatusPath} from './BookingStatusPage';
 import {useBooking} from './BookingProvider';
 import {getReservationStatus} from '../api/publicApi';
 import {deferred, receipt} from './bookingFixtures';
 
+jest.mock('../../hooks/useAuth', () => ({useAuth: () => ({isLoggedIn:false, isRefreshing:false, token:null})}));
 jest.mock('./BookingProvider', () => ({useBooking: jest.fn()}));
 jest.mock('../api/publicApi', () => ({...jest.requireActual('../api/publicApi'), getReservationStatus: jest.fn()}));
 jest.mock('../payments/PaymentInformation', () => ({
@@ -35,7 +36,7 @@ test('booking refresh preserves checkout DOM and keyboard focus', async () => {
 test('private status refresh preserves checkout until the authoritative response', async () => {
   const pending = deferred<typeof verified>();
   (getReservationStatus as jest.Mock).mockResolvedValueOnce(verified).mockReturnValueOnce(pending.promise);
-  render(<MemoryRouter initialEntries={[reservationStatusPath(verified.reservationNumber, 'a'.repeat(43))]}><BookingStatusPage /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={[reservationStatusPath(verified.reservationNumber, 'a'.repeat(43))]}><Routes><Route path="/rezervace/:reservationNumber" element={<BookingStatusPage />}/></Routes></MemoryRouter>);
   const input = await screen.findByLabelText('Checkout input');
   fireEvent.change(input, {target: {value: 'partially entered'}});
   fireEvent.click(screen.getByRole('button', {name: 'Aktualizovat stav rezervace'}));

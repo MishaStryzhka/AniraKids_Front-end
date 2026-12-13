@@ -1,3 +1,4 @@
+import {FormSkeleton} from '../../storefront/LoadingPanels';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { logOut } from '../../redux/auth/operations';
@@ -36,9 +37,9 @@ export default function AccountPage() {
       {isLoggedIn && <Button type="button" variant="secondary" disabled={leaving} onClick={leave}>{leaving ? 'Odhlašování…' : 'Odhlásit se'}</Button>}
     </div>
     {logoutError && <p role="alert">{logoutError}</p>}
-    {isRefreshing ? <p role="status">Načítáme váš účet…</p> :
+    {isRefreshing ? <FormSkeleton label="Načítáme váš účet…"/> :
       isLoggedIn && user ?
-        <Suspense fallback={<p role="status">Načítáme profil…</p>}><Profile /></Suspense> :
+        <Suspense fallback={<FormSkeleton label="Načítáme profil…"/>}><Profile /></Suspense> :
         <><p>Pro zobrazení profilu se přihlaste.</p>
           <Button type="button" onClick={() => setIsOpenModalAuth(true)}>Přihlásit se</Button></>}
   </Content>;

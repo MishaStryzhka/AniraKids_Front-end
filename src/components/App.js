@@ -6,7 +6,7 @@ import {ReferralCapture} from '../partner/referral';
 import {PartnerPage,LegacyPartnerRedirect} from '../partner/PartnerPage';
 import {AdminFittingsPage} from '../admin/fittings/AdminFittingsPage';
 import {AdminSettingsPage} from '../admin/settings/AdminSettingsPage';
-import {SiteSectionGate} from '../siteSettings/SiteSettingsProvider';
+import MainPage from '../pages/MainPage/MainPage';
 import { AccountReservationsPage } from '../pages/AccountPage/AccountReservationsPage';
 import { FavoritesProvider } from '../storefront/favorites/FavoritesProvider';
 import { FavoritesPage } from '../storefront/favorites/FavoritesPage';
@@ -48,7 +48,6 @@ import { BookingPage } from '../storefront/booking/BookingPage';
 import { BookingStatusPage } from '../storefront/booking/BookingStatusPage';
 
 const AboutUsPage = lazy(() => import('../pages/AboutUsPage/AboutUsPage'));
-const MainPage = lazy(() => import('../pages/MainPage/MainPage'));
 const ConfirmEmailPage = lazy(
   () => import('../pages/ConfirmEmailPage/ConfirmEmailPage')
 );
@@ -112,8 +111,8 @@ function App() {
 
               {/* Canonical storefront routes. */}
               <Route path={routes.dresses} element={<CataloguePage />} />
-              <Route path={routes.suits} element={<SiteSectionGate section="suits"><CataloguePage /></SiteSectionGate>} />
-              <Route path={routes.familyLooks} element={<SiteSectionGate section="familyLooks"><CataloguePage /></SiteSectionGate>} />
+              <Route path={routes.suits} element={<CataloguePage />} />
+              <Route path={routes.familyLooks} element={<CataloguePage />} />
               <Route path={routes.newArrivals} element={<CataloguePage />} />
               <Route path={routes.rental} element={<HowRentalPage />} />
               <Route path={routes.search} element={<CataloguePage />} />

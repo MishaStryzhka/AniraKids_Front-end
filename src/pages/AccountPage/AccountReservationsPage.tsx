@@ -1,3 +1,4 @@
+import {HistorySkeleton} from '../../storefront/LoadingPanels';
 import {ReservationToolbar, initialReservationFilters} from './ReservationToolbar';
 import {FulfillmentSummary} from '../../storefront/booking/FulfillmentChoice';
 import { StatusBadge } from '../../design-system/components/StatusBadge';
@@ -105,8 +106,8 @@ export function AccountReservationsPage() {
         {link.reservationNumber}
       </RouteLink>)}</Actions>
     </Panel> : null}
-    {isRefreshing ? <Copy role="status">Načítáme účet…</Copy> : !isLoggedIn ? <Panel><Copy>Pro zobrazení rezervací uložených v účtu se přihlaste.</Copy><Button onClick={() => auth?.setIsOpenModalAuth(true)}>Přihlásit se</Button></Panel>
-    : result.loading ? <Copy role="status">Načítáme rezervace…</Copy> : result.error ? <Panel><Copy role="alert">Rezervace se nepodařilo načíst. Zkuste to znovu; pokud přihlášení vypršelo, přihlaste se znovu.</Copy><Button onClick={result.reload}>Zkusit znovu</Button></Panel>
+    {isRefreshing ? <HistorySkeleton label="Načítáme účet…"/> : !isLoggedIn ? <Panel><Copy>Pro zobrazení rezervací uložených v účtu se přihlaste.</Copy><Button onClick={() => auth?.setIsOpenModalAuth(true)}>Přihlásit se</Button></Panel>
+    : result.loading ? <HistorySkeleton label="Načítáme rezervace…"/> : result.error ? <Panel><Copy role="alert">Rezervace se nepodařilo načíst. Zkuste to znovu; pokud přihlášení vypršelo, přihlaste se znovu.</Copy><Button onClick={result.reload}>Zkusit znovu</Button></Panel>
     : result.data ? <Stack>
       {localReceipt && !result.data.items.some(item => item.kind==='rental' && item.reservation.reservationNumber === localReceipt.reservationNumber) && ownClaim?.claimed !== localReceipt.reservationNumber ? <Panel>
         <Heading>Rezervace z tohoto prohlížeče</Heading>

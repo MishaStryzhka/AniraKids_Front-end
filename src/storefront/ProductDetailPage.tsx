@@ -1,3 +1,4 @@
+import {Skeleton, LoadingStatus} from '../design-system/components/Skeleton';
 import styled from 'styled-components';
 import { designTokens as t } from '../design-system/tokens/designTokens';
 import {trackProduct, CONSENT_EVENT} from '../analytics/analytics';
@@ -95,7 +96,22 @@ export function ProductDetailPage() {
   if (result.loading)
     return (
       <Page>
-        <Copy role="status">Načítání produktu…</Copy>
+        <LoadingStatus>Načítání produktu…</LoadingStatus>
+        <Actions><Skeleton $width="168px" $height="44px"/></Actions>
+        <Columns>
+          <Stack>
+            <Skeleton $ratio="3 / 4"/>
+            <Skeleton $width="72px" $height="96px"/>
+          </Stack>
+          <Stack>
+            <Skeleton $width="76%" $height="clamp(34px,4.8vw,48px)"/>
+            <Skeleton $width="148px" $height="44px"/>
+            <Skeleton $width="38%"/>
+            <Skeleton/><Skeleton $width="83%"/>
+            <Skeleton $width="52%" $height="28px"/>
+            <Panel>{[60,35,90,90,50,90,90,90].map((width,i) => <Skeleton key={i} $width={width+'%'} $height="22px"/>)}</Panel>
+          </Stack>
+        </Columns>
       </Page>
     );
   if (result.error)

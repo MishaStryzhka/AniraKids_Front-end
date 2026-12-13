@@ -1,3 +1,5 @@
+import {Skeleton, LoadingStatus} from '../../design-system/components/Skeleton';
+import {BookingSkeleton, DetailSkeleton} from '../LoadingPanels';
 import {PickupLocation} from './PickupLocation';
 import {FulfillmentChoice, FulfillmentSummary} from './FulfillmentChoice';
 import {fulfillmentError, shippingPrice} from './fulfillment';
@@ -272,10 +274,10 @@ export function BookingPage() {
   const stored = booking.stored;
   if (!stored && (settingsLoading || settingsError)) return <Page><Title>Rezervace</Title>
     {settingsError ? <Alert role="alert"><Copy>Nastavení pronájmu se nepodařilo načíst.</Copy><Button onClick={reloadSettings}>Načíst nastavení znovu</Button></Alert>
-      : <Copy role="status">Načítáme možnosti pronájmu…</Copy>}
+      : draft ? <BookingSkeleton/> : <DetailSkeleton label="Načítáme možnosti pronájmu…"/>}
   </Page>;
   if (booking.accountBlocked) return <Page><Title>Rezervace</Title>
-    <Copy role="status">Ověřujeme přihlášení…</Copy></Page>;
+    <DetailSkeleton label="Ověřujeme přihlášení…"/></Page>;
   return (
     <Page>
       <div ref={root}>
@@ -661,7 +663,7 @@ export function BookingPage() {
                     {errorFor('notes', contactValidation)}
                     {cooperationActive && draft.selection.rentalMode === 'studio' ? <FittingDiscountPicker token={booking.discountAuthToken} disabled={booking.busy} total={quote?.pricing.rentalPrice??0} selected={fittingDiscount} onChange={setFittingDiscount}/> : null}
                     {policy.loading ? (
-                      <Copy role="status">Načítání informací o platbě…</Copy>
+                      <Stack><LoadingStatus>Načítání informací o platbě…</LoadingStatus><Skeleton $height="44px"/><Skeleton $height="44px"/></Stack>
                     ) : policy.error ? (
                       <Alert role="alert">
                         <Copy>
@@ -685,7 +687,7 @@ export function BookingPage() {
                         <CompanyInformation compact company={policy.data.company} />
                       </>
                     ) : null}
-                    {quote?.available ? <Panel aria-label="Souhrn rezervace">
+                    {availability.loading ? <DetailSkeleton label="Ověřujeme dostupnost a cenu…"/> : quote?.available ? <Panel aria-label="Souhrn rezervace">
                       <Heading>Souhrn rezervace</Heading>
                       <Copy>{draftItems(draft).map(item => item.product.name + ' · velikost ' + item.product.variants.find(v => v.id === item.variantId)?.size).join(', ')}</Copy>
                       <Copy>{modeLabel(quote.rentalMode)} · {formatCalendarDay(quote.startDate)} – {formatCalendarDay(quote.endDate)}</Copy>

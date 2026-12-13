@@ -1,4 +1,5 @@
-import {useSiteNavigation} from '../../../siteSettings/SiteSettingsProvider';
+import {Skeleton} from '../../../design-system/components/Skeleton';
+import {useSiteSettings, useSiteNavigation} from '../../../siteSettings/SiteSettingsProvider';
 import styled from 'styled-components';
 import { NavigationLink } from '../../../design-system/components/NavigationLink';
 import { designTokens as t } from '../../../design-system/tokens/designTokens';
@@ -19,10 +20,13 @@ const List = styled.ul`
 
 export function DesktopPrimaryNavigation({ currentPrimaryNavigation }: { currentPrimaryNavigation: PrimaryNavigationKey | null }) {
   const navigationItems=useSiteNavigation();
+  const {loading}=useSiteSettings();
   return (
     <Nav aria-label="Hlavní navigace">
       <List>
-        {navigationItems.map(item => (
+        {loading ? [78, 88, 72, 81].map(width => <li key={width} aria-hidden="true">
+          <Skeleton $width={width+'px'} $height="14px"/>
+        </li>) : navigationItems.map(item => (
           <li key={item.key}>
             <NavigationLink
               variant="navigation"
