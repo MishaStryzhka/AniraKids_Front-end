@@ -16,10 +16,9 @@ export function HistorySkeleton({label}: {label:string}) {
   return <Stack>
     <LoadingStatus>{label}</LoadingStatus>
     <Skeleton $width="140px" $height="26px"/>
-    {[0,1,2].map(i => <Panel key={i}>
+    {[0,1,2].map(i => <Panel key={i} style={{gap:8}}>
       <Skeleton $width="35%"/><Skeleton $width="62%" $height="28px"/>
       <Skeleton $width="40%"/><Skeleton $width="52%"/><Skeleton $width="45%"/>
-      <Skeleton $width="190px" $height="44px"/>
     </Panel>)}
   </Stack>;
 }

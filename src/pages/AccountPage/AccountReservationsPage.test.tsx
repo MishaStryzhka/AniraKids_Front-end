@@ -146,8 +146,14 @@ test('search opens from icon and filters reset pagination across the complete hi
 
 test('fittings and rentals share one ordered list and navigate to their own details',()=>{
  const fitting={number:'ZK-123456ABCDEF',date:'2030-10-09',time:'16:00',durationMinutes:30,price:200,status:'confirmed',paymentStatus:'paid'};
- mockRead.mockReturnValue({data:{items:[{kind:'fitting',fitting},{kind:'rental',reservation:receipt}],total:2,guestEmailAccess:true},loading:false});view();
- const links=screen.getAllByRole('link',{name:'Podrobnosti a platba'});
+ mockRead.mockReturnValue({data:{items:[{kind:'fitting',fitting},{kind:'rental',reservation:{...receipt,fulfillmentMethod:'pickup',endDate:'2030-10-12'}}],total:2,guestEmailAccess:true},loading:false});view();
+ const links=screen.getAllByRole('link');
+ expect(links).toHaveLength(2);
+ expect(links[0]).toContainElement(screen.getByText('09.10.2030 · 16:00'));
+ expect(links[1]).toContainElement(screen.getByText('10.10.2030 – 12.10.2030'));
+ expect(links[1]).toContainElement(screen.getByText('Osobní vyzvednutí'));
+ expect(screen.queryByText('Podrobnosti a platba')).not.toBeInTheDocument();
+ expect(screen.queryByText('Zobrazit na mapě')).not.toBeInTheDocument();
  expect(links[0]).toHaveAttribute('href','/zkouska/'+fitting.number);
  expect(links[1]).toHaveAttribute('href','/rezervace/'+receipt.reservationNumber);
  expect(screen.queryByRole('heading',{name:'Zkoušky'})).not.toBeInTheDocument();
@@ -163,6 +169,6 @@ test('history distinguishes expired holds from confirmed reservations', () => {
     {kind:'rental',reservation:{...receipt,reservationNumber:'AK-2030-ABC123',status:'confirmed',expiresAt:'2020-01-01T00:00:00Z'}}
   ]}});
   view();
-  expect(screen.getByText('Pronájem · Platnost vypršela')).toBeInTheDocument();
-  expect(screen.getByText('Pronájem · Potvrzená')).toBeInTheDocument();
+  expect(screen.getByText('Platnost vypršela')).toBeInTheDocument();
+  expect(screen.getByText('Potvrzená')).toBeInTheDocument();
 });

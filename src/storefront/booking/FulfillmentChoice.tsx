@@ -50,10 +50,12 @@ const Map = styled.iframe`
   display:block;width:100%;height:min(800px,80dvh);min-height:400px;border:1px solid ${t.color.border.subtle};border-radius:${t.radius[2]};
 `;
 const Point = styled.div`padding:${t.space[4]};border-radius:${t.radius[2]};background:${t.color.bg.subtle};overflow-wrap:anywhere;`;
-export function FulfillmentSummary({value}:{value:Fulfillment}) {
+export function FulfillmentSummary({value, compact = false}:{value:Fulfillment; compact?:boolean}) {
   if (!value.fulfillmentMethod) return null;
+  const method = <Copy><strong>Způsob převzetí: </strong>{value.fulfillmentMethod==='balikovna'?'Balíkovna':value.fulfillmentMethod==='balikovna_address'?'Balíkovna na adresu':'Osobní vyzvednutí'}</Copy>;
+  if (compact) return method;
   return <Stack>
-    <Copy><strong>Způsob převzetí: </strong>{value.fulfillmentMethod==='balikovna'?'Balíkovna':value.fulfillmentMethod==='balikovna_address'?'Balíkovna na adresu':'Osobní vyzvednutí'}</Copy>
+    {method}
     {value.fulfillmentMethod==='pickup'?<PickupLocation/>:null}
     {value.deliveryAddress ? <Copy>{value.deliveryAddress.street}, {value.deliveryAddress.zip} {value.deliveryAddress.city}, Česká republika</Copy> : null}
     {value.fulfillmentMethod==='balikovna' ? <>

@@ -1,8 +1,12 @@
+import styled from 'styled-components';
+import { Link } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
+import { designTokens as t } from '../../design-system/tokens/designTokens';
 import {HistorySkeleton} from '../../storefront/LoadingPanels';
 import {ReservationToolbar, initialReservationFilters} from './ReservationToolbar';
 import {FulfillmentSummary} from '../../storefront/booking/FulfillmentChoice';
 import { StatusBadge } from '../../design-system/components/StatusBadge';
-import {fittingDateLabel,fittingStatusLabels} from '../../fittings/fittingApi';
+import {fittingStatusLabels} from '../../fittings/fittingApi';
 import {FittingLinkRecovery} from '../../fittings/FittingLinkRecovery';
 import { loadGuestReservationLinks } from '../../storefront/booking/guestReservationLinks';
 import { reservationStatusPath } from '../../storefront/booking/BookingStatusPage';
@@ -18,6 +22,31 @@ import { usePublicRead } from '../../storefront/usePublicRead';
 import { ReservationStatusLabel } from '../../storefront/booking/ReservationStatusLabel';
 import { formatCalendarDay } from '../../admin/calendar/calendarDates';
 import { Page, Title, Panel, Copy, Heading, Stack, Actions, RouteLink } from '../../storefront/storefrontStyles';
+const BookingCard = styled(Panel)`
+  grid-template-columns: minmax(0, 1fr);
+  gap: ${t.space[2]};
+  color: inherit;
+  text-decoration: none;
+  scroll-margin-block-start: 88px;
+  &:hover { border-color: ${t.color.border.strong}; }
+  &:focus-visible { outline: 2px solid ${t.color.focus.ring}; outline-offset: 3px; }
+`;
+const CardHeader = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${t.space[1]} ${t.space[3]};
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  span { display: flex; align-items: center; gap: ${t.space[1]}; color: ${t.color.text.brand}; }
+  svg { flex-shrink: 0; }
+`;
+
+function shortDate(value: string) {
+  return value.split('-').reverse().join('.');
+}
+
 export function AccountReservationsPage() {
   const { token, isLoggedIn, isRefreshing } = useAuth();
   const auth = useContext(ModalAuthContext);
@@ -127,26 +156,28 @@ export function AccountReservationsPage() {
       {result.data.items.map(entry => {
        if(entry.kind==='fitting'){
         const item=entry.fitting;
-        return <Panel key={item.number}>
-         <Copy>Zkouška · {fittingStatusLabels[item.status]}</Copy>
-         <Heading>{fittingDateLabel(item.date)} · {item.time}</Heading>
-         <Copy>{item.number}</Copy>
+        return <BookingCard as={Link} key={item.number} to={'/zkouska/'+item.number}>
+         <CardHeader>
+          <strong>Zkouška · {item.number}</strong>
+          <span>{fittingStatusLabels[item.status]}<ChevronRight size={18} aria-hidden="true"/></span>
+         </CardHeader>
+         <Heading>{shortDate(item.date)} · {item.time}</Heading>
          <Copy>{item.durationMinutes} minut · {item.price} Kč · {item.paymentStatus==='paid'?'Zaplaceno':item.paymentStatus==='refunded'?'Platba vrácena':'Nezaplaceno'}</Copy>
          {item.product?<Copy>{item.product.name}</Copy>:null}
          {item.status==='completed'&&item.paymentStatus==='paid'?<Copy>Zaplacených 200 Kč za zkoušku můžete uplatnit při rezervaci šatů.</Copy>:null}
-         <Actions><RouteLink to={'/zkouska/'+item.number}>Podrobnosti a platba</RouteLink></Actions>
-        </Panel>;
+        </BookingCard>;
        }
        const receipt=entry.reservation;
-       return <Panel key={receipt.reservationNumber}>
-        <Copy>Pronájem · <ReservationStatusLabel receipt={receipt}/></Copy>
-        <Heading>{formatCalendarDay(receipt.startDate)} – {formatCalendarDay(receipt.endDate)}</Heading>
-        <Copy>{receipt.reservationNumber}</Copy>
+       return <BookingCard as={Link} key={receipt.reservationNumber} to={routes.reservation+'/'+encodeURIComponent(receipt.reservationNumber)}>
+        <CardHeader>
+         <strong>Pronájem · {receipt.reservationNumber}</strong>
+         <span><ReservationStatusLabel receipt={receipt}/><ChevronRight size={18} aria-hidden="true"/></span>
+        </CardHeader>
+        <Heading>{shortDate(receipt.startDate)}{receipt.startDate !== receipt.endDate && ' – '+shortDate(receipt.endDate)}</Heading>
         {receiptItems(receipt).map((item,index)=><Copy key={index}>{item.productName} · Velikost {item.size}</Copy>)}
         <Copy>{modeLabel(receipt.rentalMode)}</Copy>
-        <FulfillmentSummary value={receipt}/>
-        <Actions><RouteLink to={routes.reservation+'/'+encodeURIComponent(receipt.reservationNumber)}>Podrobnosti a platba</RouteLink></Actions>
-       </Panel>;
+        <FulfillmentSummary value={receipt} compact/>
+       </BookingCard>;
       })}
       {(result.data.total > 20 || page > 1) && <Actions aria-label="Stránkování rezervací"><Button variant="secondary" disabled={page === 1} onClick={() => setPage(value => value - 1)}>Předchozí</Button><Copy>Strana {page}</Copy><Button variant="secondary" disabled={page * 20 >= result.data.total} onClick={() => setPage(value => value + 1)}>Další</Button></Actions>}
       {hasGuestReservation ? <details>
