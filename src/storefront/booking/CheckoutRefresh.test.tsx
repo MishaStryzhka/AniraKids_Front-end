@@ -16,11 +16,15 @@ jest.mock('../payments/PaymentInformation', () => ({
 const verified = {...receipt, reservationNumber: 'AK-2030-ABC123', expiresAt: '2099-01-01T00:00:00Z'};
 beforeEach(() => jest.clearAllMocks());
 test('booking refresh preserves checkout DOM and keyboard focus', async () => {
-  const state = {stored: {kind: 'receipt', receipt: verified}, receiptVerified: true,
+  const state = {stored: {kind: 'receipt', receipt: {...verified,guestAccessToken:"a".repeat(43)}}, receiptVerified: true,
     busy: false, error: null, refreshStatus: jest.fn()};
   (useBooking as jest.Mock).mockReturnValue(state);
   const view = render(<MemoryRouter><BookingPage /></MemoryRouter>);
   await waitFor(() => expect(screen.getByRole('heading', {name: 'Rezervace byla vytvořena'})).toHaveFocus());
+  expect(screen.queryByText(/Aktualizovat stav rezervace|Otevřít aktuální stav rezervace|Vytvořit novou rezervaci|Zpět na produkty/)).not.toBeInTheDocument();
+  state.refreshStatus.mockClear();
+  fireEvent.focus(window);
+  expect(state.refreshStatus).toHaveBeenCalled();
   const input = screen.getByLabelText('Checkout input');
   fireEvent.change(input, {target: {value: 'partially entered'}});
   input.focus();

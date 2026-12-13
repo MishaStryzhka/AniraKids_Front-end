@@ -21,7 +21,7 @@ import {
   CompanyInformation,
 } from '../payments/PaymentInformation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { getCatalogueReturnTo } from '../catalogueNavigation';
 import { Button } from '../../design-system/components/Button';
 import { Input } from '../../design-system/components/Input';
@@ -57,7 +57,6 @@ import {
 } from '../storefrontStyles';
 import { usePublicRead } from '../usePublicRead';
 import { useBooking } from './BookingProvider';
-import { reservationStatusPath } from './BookingStatusPage';
 import {
   contactErrors,
   draftItems,
@@ -136,7 +135,6 @@ const formatInstant = (value: string) =>
 export function BookingPage() {
   const {cooperationActive, loading: settingsLoading, error: settingsError, reload: reloadSettings}=useSiteSettings();
   const booking = useBooking(),
-    navigate = useNavigate(),
     location = useLocation(),
     draft = booking.draft;
   const expired = useReservationExpiry(booking.stored?.kind === 'receipt' ? booking.stored.receipt : null);
@@ -354,34 +352,13 @@ export function BookingPage() {
                       ? 'Vrácená platba'
                       : 'Neznámý stav platby'}
               </Copy>
-              <ReceiptPaymentInformation receipt={stored.receipt} showRentalPrice={false}
+              <ReceiptPaymentInformation receipt={stored.receipt} showRentalPrice={false} autoRefresh
                 onUpdated={() => void booking.refreshStatus()}
                 access={stored.accountId && booking.discountAuthToken
                   ? {kind:'account',token:booking.discountAuthToken}
                   : stored.receipt.guestAccessToken ? {kind:'guest',token:stored.receipt.guestAccessToken} : undefined} />
               </> : <Copy role="status">{booking.busy ? 'Ověřujeme aktuální cenu a platební údaje…' : 'Platební údaje zobrazíme až po ověření aktuálního stavu rezervace.'}</Copy>}
               {booking.error && !booking.storageBlocked ? <Copy role="alert">{booking.error}</Copy> : null}
-              {(!expired || !receiptReady) && (stored.receipt.guestAccessToken || stored.accountId) && (
-                <Actions>
-                  <Button disabled={booking.busy} onClick={booking.refreshStatus}>
-                    {booking.busy ? 'Ověřování stavu…' : 'Aktualizovat stav rezervace'}
-                  </Button>
-                  <RouteLink to={stored.accountId ? routes.accountReservations : reservationStatusPath(stored.receipt.reservationNumber, stored.receipt.guestAccessToken!)}>
-                    Otevřít aktuální stav rezervace
-                  </RouteLink>
-                </Actions>
-              )}
-              <Actions>
-                <Button
-                  disabled={booking.storageBlocked}
-                  onClick={() => {
-                    if (booking.startNew()) navigate(catalogueReturnTo);
-                  }}
-                >
-                  Vytvořit novou rezervaci
-                </Button>
-                <RouteLink to={catalogueReturnTo}>Zpět na produkty</RouteLink>
-              </Actions>
             </Panel>
           ) : stored?.kind === 'attempt' ? (
             <Alert

@@ -111,7 +111,8 @@ test('pickup recommends rent only and sends the selected kind to Revolut',async(
  const source={...receipt,fulfillmentMethod:'pickup' as const,subtotal:1000,deposit:2000,totalDue:3000,
   expiresAt:'2099-01-01T00:00:00Z',payment:{...payment,rentalOnlyAvailable:true,rentalBalance:1000,depositRequired:2000,
    paymentOptions:{gateway:'revolut' as const,qrEnabled:false,defaultMethod:'online' as const}}};
- render(<ReceiptPaymentInformation receipt={source} access={access}/>);
+ render(<ReceiptPaymentInformation receipt={source} access={access} autoRefresh/>);
+ expect(screen.queryByRole('button',{name:'Aktualizovat stav platby'})).not.toBeInTheDocument();
  const select=screen.getByRole('combobox');
  expect(select).toHaveValue('rental');
  expect(screen.getByText(/Vratnou kauci 2 000 Kč zaplatíte při převzetí/)).toBeInTheDocument();

@@ -125,8 +125,8 @@ export function PaymentQr({ instructions }: { instructions: PaymentInstructions 
     <Copy>Pro platbu můžete použít níže uvedené bankovní údaje.</Copy>
   );
 }
-export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = true, access, onUpdated }: {
-  receipt: Receipt; showRentalPrice?: boolean; access?: ReservationPaymentAccess; onUpdated?: () => void;
+export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = true, autoRefresh = false, access, onUpdated }: {
+  receipt: Receipt; showRentalPrice?: boolean; autoRefresh?: boolean; access?: ReservationPaymentAccess; onUpdated?: () => void;
 }) {
   const [updated, setUpdated] = useState<{source:Receipt;token?:string;receipt:Receipt}|null>(null);
   const receipt = updated?.source === source && updated.token === access?.token ? updated.receipt : source;
@@ -156,7 +156,7 @@ export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = t
         onUpdated?.();
       }
     } catch {
-      if (!controller.signal.aborted) setError('Výsledek se nepodařilo ověřit. Aktualizujte stav platby před dalším pokusem. Peníze znovu neposílejte.');
+      if (!controller.signal.aborted) setError('Výsledek se nepodařilo ověřit. Před dalším pokusem vyčkejte na ověření platby. Peníze znovu neposílejte.');
     } finally {
       if (request.current === controller) {request.current = null;setBusy(false);}
     }
@@ -339,7 +339,7 @@ export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = t
           <Copy>
             Platby ověřujeme a evidujeme ručně. Pokud jste již zaplatili,
             neodesílejte další platbu ani neměňte QR na vyšší částku.
-            Nejprve aktualizujte stav rezervace a vyčkejte na zaevidování platby.
+            Vyčkejte na zaevidování platby.
             Samotné zobrazení QR kódu ani volba hotovosti neznamenají zaplacení.
           </Copy>
         </>
@@ -364,7 +364,7 @@ export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = t
         </Button>
       ) : null}
       {error ? <Copy role="alert">{error}</Copy> : null}
-      {access && !cardOpen ? <Button variant="secondary" disabled={busy} onClick={() => void update()}>Aktualizovat stav platby</Button> : null}
+      {!autoRefresh && access && !cardOpen ? <Button variant="secondary" disabled={busy} onClick={() => void update()}>Aktualizovat stav platby</Button> : null}
     </Stack>
   );
 }
