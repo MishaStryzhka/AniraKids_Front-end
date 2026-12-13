@@ -30,13 +30,15 @@ export type PaymentInstructions = NonNullable<BookingPolicy['bank']> & {
 };
 export type ReceiptPayment = PaymentConfirmation & {
   paymentOptions?:PaymentOptions;
-  cardPayment?: {active:boolean;reviewRequired:boolean;kind:'advance'|'full'|null};
+  cardPayment?: {active:boolean;reviewRequired:boolean;kind:'advance'|'rental'|'full'|null};
   advanceRequired: number;
   advanceBalance: number;
   rentalBalance: number;
   depositRequired: number;
   depositHeld: number;
   paymentInstructions: PaymentInstructions | null;
+  rentalOnlyAvailable?: boolean;
+  rentalPaymentInstructions?: PaymentInstructions | null;
   fullPaymentInstructions?: PaymentInstructions | null;
 };
 const invalid = (): never => {
@@ -147,7 +149,7 @@ export function parseReceiptPayment(
   )
     return invalid();
   const card=value.cardPayment;
-  if(card!==undefined && (!object(card) || typeof card.active!=='boolean' || typeof card.reviewRequired!=='boolean' || ![null,'advance','full'].includes(card.kind as null|'advance'|'full')))return invalid();
+  if(card!==undefined && (!object(card) || typeof card.active!=='boolean' || typeof card.reviewRequired!=='boolean' || ![null,'advance','rental','full'].includes(card.kind as null|'advance'|'rental'|'full')))return invalid();
   if(p.depositHeld>p.depositRequired && (!object(card) || card.reviewRequired!==true))return invalid();
   let instructions: PaymentInstructions | null = null;
   if (value.paymentInstructions !== null) {
@@ -174,21 +176,20 @@ export function parseReceiptPayment(
       qrPayload: expected,
     };
   }
-  let fullInstructions: PaymentInstructions | null = null;
-  if (value.fullPaymentInstructions != null) {
-    const i = value.fullPaymentInstructions;
-    const payable = (receipt.status === 'pending' && Boolean(receipt.expiresAt)) ||
-      receipt.status === 'confirmed' || receipt.status === 'prepared';
-    const remaining = p.rentalBalance + Math.max(0,p.depositRequired - p.depositHeld);
-    if (!object(i) || !money(i.amount) || i.amount <= 0 ||
-        i.amount !== remaining || i.currency !== 'CZK' ||
-        i.message !== receipt.reservationNumber || !payable) return invalid();
-    const details = bank(i);
-    const expected = `SPD*1.0*ACC:${details.iban}*AM:${i.amount.toFixed(2)}*CC:CZK*MSG:${i.message}*PT:IP`;
-    if (i.qrPayload !== expected || (instructions && details.iban !== instructions.iban)) return invalid();
-    fullInstructions = { ...details, amount: i.amount, currency: 'CZK',
-      message: i.message as string, qrPayload: expected };
-  }
+  const payable = (receipt.status === 'pending' && Boolean(receipt.expiresAt)) ||
+    receipt.status === 'confirmed' || receipt.status === 'prepared';
+  const balanceInstructions = (raw: unknown, amount: number) => {
+    if (raw == null) return null;
+    const i = validatedInstructions(raw, receipt.reservationNumber);
+    if (!payable || i.amount !== amount || i.message !== receipt.reservationNumber ||
+        (instructions && i.iban !== instructions.iban)) return invalid();
+    return i;
+  };
+  const fullInstructions = balanceInstructions(value.fullPaymentInstructions,
+    p.rentalBalance + Math.max(0,p.depositRequired - p.depositHeld));
+  const rentalInstructions = balanceInstructions(value.rentalPaymentInstructions, p.rentalBalance);
+  if (rentalInstructions && (value.rentalOnlyAvailable !== true ||
+      (fullInstructions && rentalInstructions.iban !== fullInstructions.iban))) return invalid();
   return {
     ...parsePaymentConfirmation(value, invalid),
     paymentOptions:parsePaymentOptions(value.paymentOptions),
@@ -199,6 +200,7 @@ export function parseReceiptPayment(
     depositRequired: p.depositRequired,
     depositHeld: p.depositHeld,
     paymentInstructions: instructions,
+    ...(value.rentalOnlyAvailable === true ? {rentalOnlyAvailable:true, rentalPaymentInstructions:rentalInstructions} : {}),
     ...(value.fullPaymentInstructions !== undefined ? { fullPaymentInstructions: fullInstructions } : {}),
   };
 }
@@ -206,6 +208,12 @@ export function parseReceiptPayment(
 export function parsePaymentInstructions(value: unknown): PaymentInstructions {
   if (!object(value) || !money(value.amount) || value.amount <= 0 || value.currency !== 'CZK' ||
       typeof value.message !== 'string' || !/^AK-\d{4}-[A-Z0-9]{6}$/.test(value.message)) return invalid();
+  return validatedInstructions(value, value.message);
+}
+
+function validatedInstructions(value: unknown, message: string): PaymentInstructions {
+  if (!object(value) || !money(value.amount) || value.amount <= 0 ||
+      value.currency !== 'CZK' || value.message !== message) return invalid();
   const details = bank(value);
   const expected = `SPD*1.0*ACC:${details.iban}*AM:${value.amount.toFixed(2)}*CC:CZK*MSG:${value.message}*PT:IP`;
   if (value.qrPayload !== expected) return invalid();

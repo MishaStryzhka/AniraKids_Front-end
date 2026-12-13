@@ -84,7 +84,9 @@ export function BookingPaymentExplanation({
         </Copy>
       ) : null}
       <Copy>
-        Po vytvoření rezervace si vyberete z dostupných způsobů platby. Zaplatit můžete zálohu nebo celou částku; záloha se při plné platbě nepřičítá navíc. Online platbu ověříme automaticky a platnou rezervaci potvrdíme po kontrole dostupnosti. Převod a hotovost ověřuje administrátor.
+        Po vytvoření rezervace si vyberete z dostupných způsobů platby.{' '}
+        {!delivery && hasDeposit ? 'Při osobním vyzvednutí doporučujeme zaplatit nájemné předem a vratnou kauci při převzetí. ' : ''}
+        Záloha se při plné platbě nepřičítá navíc. Online platbu ověříme automaticky a platnou rezervaci potvrdíme po kontrole dostupnosti. Převod a hotovost ověřuje administrátor.
       </Copy>
       <Copy>Po absolvování zaplacené zkoušky můžete při rezervaci uplatnit slevu ve výši 200 Kč přes svůj účet nebo osobní odkaz z e-mailu. Pokud jste slevu neuplatnili, kontaktujte nás. Doplatek na místě lze uhradit také kartou.</Copy>
       <Copy>{cancellationSummary}</Copy>
@@ -129,13 +131,13 @@ export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = t
   const [updated, setUpdated] = useState<{source:Receipt;token?:string;receipt:Receipt}|null>(null);
   const receipt = updated?.source === source && updated.token === access?.token ? updated.receipt : source;
   const request = useRef<AbortController|null>(null);
-  const attempt = useRef<{operationId:string;kind:'advance'|'full'|'cash';amount:number}|null>(null);
+  const attempt = useRef<{operationId:string;kind:'advance'|'rental'|'full'|'cash';amount:number}|null>(null);
   const [busy,setBusy] = useState(false), [error,setError] = useState('');
   useEffect(() => {
     setBusy(false); setError(''); attempt.current = null;
     return () => {request.current?.abort();request.current = null;};
   }, [source.reservationNumber,access?.token]);
-  const update = async (kind?:'advance'|'full'|'cash', amount?:number) => {
+  const update = async (kind?:'advance'|'rental'|'full'|'cash', amount?:number) => {
     if (!access || request.current) return;
     const controller = new AbortController(); request.current = controller;
     setBusy(true); setError('');
@@ -161,7 +163,7 @@ export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = t
   };
   const expired = useReservationExpiry(receipt);
   const [cardConfig,setCardConfig]=useState<RevolutConfig|null>(null);
-  const [cardSelected,setCardSelected]=useState<{balanceKey:string;kind:'advance'|'full'}|null>(null);
+  const [cardSelected,setCardSelected]=useState<{balanceKey:string;kind:'advance'|'rental'|'full'}|null>(null);
   useEffect(()=>{
     const controller=new AbortController();
     if (expired) return;
@@ -171,11 +173,11 @@ export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = t
   useEffect(()=>{setCardSelected(null);},[source.reservationNumber,access?.token]);
   const payment = receipt.payment;
 
-  const [choice, setChoice] = useState('advance');
+  const [choice, setChoice] = useState('auto');
   const [method,setMethod]=useState<'online'|'qr'|null>(null);
   useEffect(()=>setMethod(null),[source.reservationNumber,access?.token]);
   useEffect(() => {
-    setChoice(payment?.paymentReport?.kind === 'cash' && payment.paymentReport.status === 'pending' ? 'cash' : 'advance');
+    setChoice(payment?.paymentReport?.kind === 'cash' && payment.paymentReport.status === 'pending' ? 'cash' : 'auto');
   }, [receipt.reservationNumber, payment?.advanceBalance, payment?.rentalBalance, payment?.depositHeld, payment?.paymentReport?.kind, payment?.paymentReport?.status]);
   if (expired) {
     return <>
@@ -201,9 +203,17 @@ export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = t
   const qrEnabled=!delivery&&payment.paymentOptions?.qrEnabled!==false;
   const onlineEnabled=payment.paymentOptions?.gateway!=='off';
   const selectedMethod=delivery?'online':method??payment.paymentOptions?.defaultMethod??'qr';
-  const cash = !delivery && choice === 'cash' && payment.advanceBalance === 0 && fullAmount>0;
-  const selected = cash ? 'cash' : choice === 'advance' && advanceAmount>0 ? 'advance' : 'full';
-  const instructions = cash ? null : selected === 'advance' ? advanceInstructions : fullInstructions;
+  const depositOnly = !delivery && payment.rentalBalance === 0 && fullAmount > 0;
+  const cash = !delivery && (choice === 'cash' || (choice === 'auto' && depositOnly)) && payment.advanceBalance === 0 && fullAmount>0;
+  const activeKind = payment.cardPayment?.active ? payment.cardPayment.kind : null;
+  const rentalAvailable = !delivery && (payment.rentalOnlyAvailable || activeKind === 'rental');
+  const preferred = rentalAvailable ? 'rental' : advanceAmount > 0 ? 'advance' : 'full';
+  const selected = activeKind ?? (cash ? 'cash' : choice === 'full' ? 'full' :
+    choice === 'advance' && advanceAmount > 0 ? 'advance' : preferred);
+  const cardKind = selected === 'cash' ? 'full' : selected;
+  const selectedAmount = selected === 'advance' ? advanceAmount : selected === 'rental' ? payment.rentalBalance : fullAmount;
+  const instructions = cash ? null : selected === 'advance' ? advanceInstructions :
+    selected === 'rental' ? payment.rentalPaymentInstructions : fullInstructions;
   const hasDeposit = payment.depositRequired > 0 || payment.depositHeld > 0;
   const remaining = payment.rentalBalance + Math.max(0,payment.depositRequired - payment.depositHeld);
   // A webhook can update the receipt after the SDK callback. Never carry the
@@ -245,16 +255,22 @@ export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = t
         <SelectField label="Jak chcete zaplatit?" value={selected}
           disabled={busy || cardOpen}
           onChange={event => setChoice(event.target.value)}>
+          {rentalAvailable ? <option value="rental">
+            Nájemné – {formatMoney(payment.rentalBalance)}
+          </option> : null}
           {advanceAmount>0 ? <option value="advance">
             Povinná záloha – {formatMoney(advanceAmount)}
           </option> : null}
           {fullAmount>0 ? <option value="full">
-            {payment.advanceBalance > 0 ? (hasDeposit ? 'Vše včetně kauce' : 'Celé nájemné') : (hasDeposit ? 'Doplatit včetně kauce' : 'Doplatit nájemné')} – {formatMoney(fullAmount)}
+            {depositOnly ? 'Zaplatit vratnou kauci' : payment.advanceBalance > 0 ? (hasDeposit ? 'Vše včetně kauce' : 'Celé nájemné') : (hasDeposit ? 'Doplatit včetně kauce' : 'Doplatit nájemné')} – {formatMoney(fullAmount)}
           </option> : null}
           {!delivery && fullAmount>0 && payment.advanceBalance === 0 ? <option value="cash">
             Hotově při převzetí
           </option> : null}
         </SelectField>
+      ) : null}
+      {payable && selected === 'rental' && !pendingTransfer && !payment.cardPayment?.reviewRequired ? (
+        <Copy role="status"><strong>Doporučujeme zaplatit nájemné předem.</strong> Vratnou kauci {formatMoney(payment.depositRequired - payment.depositHeld)} zaplatíte při převzetí.</Copy>
       ) : null}
       {delivery && payable && fullAmount>0 ? <Copy style={{fontSize:14}}>
         Při doručení platíte online. Před odesláním je nutné uhradit celou částku včetně kauce.
@@ -267,26 +283,26 @@ export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = t
       {payable && selectedMethod==='online' && onlineEnabled && !cardConfig && !cardOpen ? <Copy role="status">Online platba momentálně není dostupná. Obnovte stránku{qrEnabled?' nebo zvolte QR převod':', případně nás kontaktujte'}.</Copy>:null}
       {payment.cardPayment?.reviewRequired ? <Copy role="alert">Platbu jsme přijali, ale potřebujeme ji zkontrolovat. Další platbu neposílejte; kontaktujte nás s číslem rezervace.</Copy> : null}
       {cardOpen && access ? <RevolutPayment number={receipt.reservationNumber} access={access}
-        kind={payment.cardPayment?.kind ?? selectedCard?.kind ?? (selected==='advance'?'advance':'full')}
+        kind={payment.cardPayment?.kind ?? selectedCard?.kind ?? cardKind}
         config={cardConfig} canPay={payable && !payment.cardPayment?.reviewRequired}
         onReceipt={next=>{setUpdated({source,token:access.token,receipt:next});}}
         onClose={()=>{setCardSelected(null);onUpdated?.();}} /> : null}
-      {!cardOpen && !payment.cardPayment?.reviewRequired && access && cardConfig && onlineEnabled && (!payment.paymentOptions||selectedMethod==='online') && payable && !pendingTransfer && !cash && (selected==='advance'?advanceAmount:fullAmount)>0 ?
-        <Button disabled={busy} onClick={()=>setCardSelected({balanceKey,kind:selected==='advance'?'advance':'full'})}>Zaplatit online – {formatMoney(selected==='advance'?advanceAmount:fullAmount)}</Button> : null}
+      {!cardOpen && !payment.cardPayment?.reviewRequired && access && cardConfig && onlineEnabled && (!payment.paymentOptions||selectedMethod==='online') && payable && !pendingTransfer && !cash && selectedAmount>0 ?
+        <Button disabled={busy} onClick={()=>setCardSelected({balanceKey,kind:cardKind})}>Zaplatit online – {formatMoney(selectedAmount)}</Button> : null}
       {cardOpen || payment.cardPayment?.reviewRequired ? null : pendingTransfer ? (
         <Copy>Platbu ověří AniraKids. Oznámení samo o sobě neznamená přijetí peněz ani potvrzení rezervace.</Copy>
       ) : cash ? (
         <Copy role="status">
-          Zbývá doplatit {formatMoney(remaining)} hotově při převzetí{hasDeposit ? `: nájemné ${formatMoney(payment.rentalBalance)} a vratná kauce ${formatMoney(payment.depositRequired - payment.depositHeld)}` : ''}.
+          Zbývá doplatit {formatMoney(remaining)} hotově při převzetí{hasDeposit && !depositOnly ? `: nájemné ${formatMoney(payment.rentalBalance)} a vratná kauce ${formatMoney(payment.depositRequired - payment.depositHeld)}` : ''}.
         </Copy>
       ) : payment.paymentOptions && selectedMethod==='online' ? null : qrEnabled && instructions ? (
         <>
-          <Heading>{selected === 'advance' ? 'Úhrada rezervační zálohy' : (hasDeposit ? 'Úhrada nájemného a vratné kauce' : 'Úhrada nájemného')}</Heading>
-          <Copy role="status">
+          <Heading>{depositOnly ? 'Úhrada vratné kauce' : selected === 'advance' ? 'Úhrada rezervační zálohy' : (hasDeposit && selected === 'full' ? 'Úhrada nájemného a vratné kauce' : 'Úhrada nájemného')}</Heading>
+          {!depositOnly && selected !== 'rental' && <Copy role="status">
             {selected === 'advance'
               ? `Po úhradě zálohy zbývá ${formatMoney(remaining - instructions.amount)}${hasDeposit ? ' včetně kauce' : ''}. Zbytek lze doplatit hotově při převzetí nebo QR platbou po zaevidování zálohy.`
               : `Částka zahrnuje zbývající nájemné ${formatMoney(payment.rentalBalance)}${hasDeposit ? ` a vratnou kauci ${formatMoney(payment.depositRequired - payment.depositHeld)}` : ''}. Záloha je již součástí nájemného.`}
-          </Copy>
+          </Copy>}
           <Copy>
             Uhraďte {formatMoney(instructions.amount)} bankovním převodem. Před
             potvrzením platby zkontrolujte příjemce, částku a zprávu pro
@@ -342,7 +358,7 @@ export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = t
       )}
       {access && !cardOpen && !payment.cardPayment?.reviewRequired && payable && !pendingTransfer && (cash ? fullAmount>0 : qrEnabled&&selectedMethod==='qr'&&instructions) ? (
         <Button disabled={busy || (cash && cashPlanned)} loading={busy}
-          onClick={() => void update(cash ? 'cash' : selected === 'advance' ? 'advance' : 'full',
+          onClick={() => void update(selected,
             cash ? fullAmount : instructions!.amount)}>
           {cash ? (cashPlanned ? 'Platba při převzetí je domluvena' : 'Zaplatím hotově při převzetí') : 'Platbu jsem odeslal/a'}
         </Button>

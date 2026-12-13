@@ -193,3 +193,19 @@ test('delivery offers online payment without a redundant method selector or cash
  view.rerender(<ReceiptPaymentInformation receipt={{...source,payment:{...source.payment,advanceBalance:0,paymentInstructions:null}}}/>);
  expect(screen.queryByRole('option',{name:'Hotově při převzetí'})).not.toBeInTheDocument();
 });
+
+test('pickup QR excludes the deposit and respects payments already made',async()=>{
+ const source={...receipt,fulfillmentMethod:'pickup' as const,expiresAt:'2099-01-01T00:00:00Z',
+  payment:{...payment,rentalOnlyAvailable:true,rentalPaymentInstructions:fullPayment(500),fullPaymentInstructions:fullPayment(1500)}};
+ const view=render(<ReceiptPaymentInformation receipt={source}/>);
+ expect(screen.getByRole('combobox')).toHaveValue('rental');
+ await waitFor(()=>expect(QRCode.toDataURL).toHaveBeenLastCalledWith(fullPayment(500).qrPayload,expect.anything()));
+ const partial={...source.payment,advanceBalance:0,paymentInstructions:null,rentalBalance:300,
+  rentalPaymentInstructions:fullPayment(300),fullPaymentInstructions:fullPayment(1300)};
+ view.rerender(<ReceiptPaymentInformation receipt={{...source,status:'confirmed',payment:partial}}/>);
+ await waitFor(()=>expect(QRCode.toDataURL).toHaveBeenLastCalledWith(fullPayment(300).qrPayload,expect.anything()));
+ view.rerender(<ReceiptPaymentInformation receipt={{...source,status:'confirmed',payment:{...partial,rentalBalance:0,
+  rentalOnlyAvailable:false,rentalPaymentInstructions:null,fullPaymentInstructions:fullPayment(1000)}}}/>);
+ expect(screen.getByRole('combobox')).toHaveValue('cash');
+ expect(screen.queryByRole('img')).not.toBeInTheDocument();
+});

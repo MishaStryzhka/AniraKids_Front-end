@@ -545,7 +545,7 @@ export async function getAccountReservationStatus(number: string, token: string,
 export type ReservationPaymentAccess = {kind:'account'|'guest';token:string};
 export async function reportReservationPayment(
   number: string, access: ReservationPaymentAccess,
-  body: {operationId:string;kind:'advance'|'full'|'cash';amount:number}, signal?: AbortSignal
+  body: {operationId:string;kind:'advance'|'rental'|'full'|'cash';amount:number}, signal?: AbortSignal
 ): Promise<Receipt> {
   if (!/^AK-\d{4}-[A-Z0-9]{6}$/.test(number) || !access.token ||
       (access.kind === 'guest' && !isGuestAccessToken(access.token))) throw new PublicApiError('RESERVATION_NOT_FOUND',404);
@@ -576,14 +576,14 @@ export async function getRevolutConfig(signal?:AbortSignal):Promise<RevolutConfi
   if(!object(body) || !['sandbox','prod'].includes(String(body.mode)) || typeof body.publicKey!=='string' || !body.publicKey)return invalid();
   return {mode:body.mode as 'sandbox'|'prod',publicKey:body.publicKey};
 }
-async function revolutAction(number:string,access:ReservationPaymentAccess,action:'create'|'sync'|'cancel',kind?:'advance'|'full',signal?:AbortSignal) {
+async function revolutAction(number:string,access:ReservationPaymentAccess,action:'create'|'sync'|'cancel',kind?:'advance'|'rental'|'full',signal?:AbortSignal) {
   if(!/^AK-\d{4}-[A-Z0-9]{6}$/.test(number) || !access.token || (access.kind==='guest' && !isGuestAccessToken(access.token)))throw new PublicApiError('RESERVATION_NOT_FOUND',404);
   return request('/reservations/'+encodeURIComponent(number)+'/revolut/'+action,{
     method:'POST',headers:{Authorization:(access.kind==='guest'?'Reservation ':'Bearer ')+access.token},
     body:JSON.stringify(kind?{kind}:{}),cache:'no-store',signal,
   });
 }
-export async function createRevolutOrder(number:string,access:ReservationPaymentAccess,kind:'advance'|'full',signal?:AbortSignal):Promise<{publicId:string}> {
+export async function createRevolutOrder(number:string,access:ReservationPaymentAccess,kind:'advance'|'rental'|'full',signal?:AbortSignal):Promise<{publicId:string}> {
   const {body}=await revolutAction(number,access,'create',kind,signal);
   if(!object(body) || typeof body.publicId!=='string' || !body.publicId || body.publicId.length>200)return invalid();
   return {publicId:body.publicId};

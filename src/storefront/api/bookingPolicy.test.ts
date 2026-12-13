@@ -101,3 +101,9 @@ test.each([
   expect(() => parseReceiptPayment({ ...payment,
     fullPaymentInstructions: { ...full(1500), ...change } }, receipt)).toThrow();
 });
+
+test('pickup rental QR must match the net rental balance without deposit',()=>{
+ const p={...payment,rentalOnlyAvailable:true,rentalPaymentInstructions:full(500)};
+ expect(parseReceiptPayment(p,receipt).rentalPaymentInstructions?.amount).toBe(500);
+ expect(()=>parseReceiptPayment({...p,rentalPaymentInstructions:full(1500)},receipt)).toThrow();
+});

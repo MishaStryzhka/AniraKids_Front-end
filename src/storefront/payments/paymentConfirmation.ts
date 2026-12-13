@@ -1,5 +1,5 @@
 export type PaymentReport = {
-  kind: 'advance' | 'full' | 'cash';
+  kind: 'advance' | 'rental' | 'full' | 'cash';
   amount: number;
   reportedAt: string;
   status: 'pending' | 'confirmed';
@@ -24,7 +24,7 @@ const instant = (value: unknown): value is string =>
 export function parsePaymentConfirmation(value: Record<string, unknown>, invalid: () => never): PaymentConfirmation {
   const report = value.paymentReport, last = value.lastPayment;
   if (report != null && (!object(report) ||
-      !['advance','full','cash'].includes(report.kind as string) || !amount(report.amount) || report.amount === 0 ||
+      !['advance','rental','full','cash'].includes(report.kind as string) || !amount(report.amount) || report.amount === 0 ||
       !instant(report.reportedAt) || !['pending','confirmed'].includes(report.status as string) ||
       !amount(report.pendingRental) || !amount(report.pendingDeposit) ||
       report.pendingRental + report.pendingDeposit > report.amount ||

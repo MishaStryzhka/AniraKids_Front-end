@@ -106,3 +106,22 @@ test('QR-only settings never offer Revolut even when provider credentials exist'
  expect(screen.queryByRole('button',{name:/Zaplatit online/})).not.toBeInTheDocument();
  expect(screen.getByRole('button',{name:'Platbu jsem odeslal/a'})).toBeInTheDocument();
 });
+
+test('pickup recommends rent only and sends the selected kind to Revolut',async()=>{
+ const source={...receipt,fulfillmentMethod:'pickup' as const,subtotal:1000,deposit:2000,totalDue:3000,
+  expiresAt:'2099-01-01T00:00:00Z',payment:{...payment,rentalOnlyAvailable:true,rentalBalance:1000,depositRequired:2000,
+   paymentOptions:{gateway:'revolut' as const,qrEnabled:false,defaultMethod:'online' as const}}};
+ render(<ReceiptPaymentInformation receipt={source} access={access}/>);
+ const select=screen.getByRole('combobox');
+ expect(select).toHaveValue('rental');
+ expect(screen.getByText(/Vratnou kauci 2 000 Kč zaplatíte při převzetí/)).toBeInTheDocument();
+ await screen.findByRole('button',{name:/Zaplatit online/});
+ for(const [value,amount] of [['advance','200'],['full','3 000'],['rental','1 000']]){
+  fireEvent.change(select,{target:{value}});
+  expect(screen.getByRole('button',{name:/Zaplatit online/})).toHaveTextContent('Zaplatit online – '+amount+' Kč');
+ }
+ fireEvent.click(screen.getByRole('button',{name:/Zaplatit online/}));
+ await waitFor(()=>expect(RevolutCheckout.embeddedCheckout).toHaveBeenCalled());
+ await (RevolutCheckout.embeddedCheckout as unknown as jest.Mock).mock.calls[0][0].createOrder();
+ expect(api.createRevolutOrder).toHaveBeenCalledWith(receipt.reservationNumber,access,'rental',expect.anything());
+});

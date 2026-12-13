@@ -33,7 +33,7 @@ export interface CheckoutAdapter<T> {
  returnUrl:string;
 }
 export function RevolutPayment({number,access,kind,config,canPay,onReceipt,onClose}:{
- number:string;access:ReservationPaymentAccess;kind:'advance'|'full';config:RevolutConfig|null;canPay:boolean;
+ number:string;access:ReservationPaymentAccess;kind:'advance'|'rental'|'full';config:RevolutConfig|null;canPay:boolean;
  onReceipt:(receipt:Receipt)=>void;onClose:()=>void;
 }) {
  const adapter:CheckoutAdapter<Receipt>={
