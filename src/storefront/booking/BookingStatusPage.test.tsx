@@ -46,3 +46,18 @@ test('legacy guest email links still resolve after redirect to the numbered rout
  expect(read).toHaveBeenCalledWith(number,token,expect.any(AbortSignal));
  expect(reservationStatusPath(number,token)).toBe('/rezervace/'+number+'#token='+token);
 });
+
+test.each(['guest','account'])('expired %s rental shows only contact and no checkout actions', async mode => {
+  const expired = {...receipt, reservationNumber:number, expiresAt:'2020-01-01T00:00:00Z'};
+  const guest = mode === 'guest';
+  if (guest) read.mockResolvedValue(expired);
+  else (getAccountReservationStatus as jest.Mock).mockResolvedValue(expired);
+  render(<MemoryRouter initialEntries={[guest ? reservationStatusPath(number,token) : '/rezervace/'+number]}>
+    <Routes><Route path="/rezervace/:reservationNumber" element={<BookingStatusPage/>}/></Routes>
+  </MemoryRouter>);
+  expect(await screen.findByText('Platnost vypršela')).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent(number);
+  expect(screen.getByRole('link',{name:'Kontakt'})).toBeInTheDocument();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  expect(screen.queryByText('Platba rezervace')).not.toBeInTheDocument();
+});

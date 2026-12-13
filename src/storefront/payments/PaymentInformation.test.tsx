@@ -64,7 +64,7 @@ beforeEach(() => {
 
 test('expired paid advance warns that the slot is released instead of promising confirmation', () => {
   render(<ReceiptPaymentInformation receipt={{ ...receipt, expiresAt: '2020-01-01T00:00:00Z', payment: { ...payment, advanceBalance: 0, paymentInstructions: null } }} />);
-  expect(screen.getByRole('status')).toHaveTextContent('Bez našeho potvrzení již termín není blokovaný');
+  expect(screen.getByRole('status')).toHaveTextContent('Platnost rezervace vypršela');
   expect(screen.queryByText(/Rezervace čeká na ruční potvrzení/)).not.toBeInTheDocument();
   expect(screen.queryByRole('img')).not.toBeInTheDocument();
 });
@@ -78,7 +78,7 @@ test('QR disappears when the deadline passes while the page stays open', async (
     expect(screen.getByRole('img', { name: /QR platba/ })).toBeInTheDocument();
     act(() => { jest.advanceTimersByTime(1001); });
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Lhůta předběžné rezervace uplynula');
+    expect(screen.getByRole('status')).toHaveTextContent('Platnost rezervace vypršela');
   } finally { jest.useRealTimers(); }
 });
 

@@ -15,7 +15,7 @@ import { routes } from '../../navigation/routes';
 import { Button } from '../../design-system/components/Button';
 import { getAccountBookings, claimReservation, receiptItems } from '../../storefront/api/publicApi';
 import { usePublicRead } from '../../storefront/usePublicRead';
-import { statusLabel } from '../../storefront/booking/bookingModel';
+import { ReservationStatusLabel } from '../../storefront/booking/ReservationStatusLabel';
 import { formatCalendarDay } from '../../admin/calendar/calendarDates';
 import { Page, Title, Panel, Copy, Heading, Stack, Actions, RouteLink } from '../../storefront/storefrontStyles';
 export function AccountReservationsPage() {
@@ -93,7 +93,7 @@ export function AccountReservationsPage() {
       <Actions><RouteLink to={routes.reservation}>Otevřít rezervaci</RouteLink></Actions>
     </Panel> : null}
     {!isLoggedIn && !isRefreshing && localReceipt ? <Panel>
-      <Heading>{localReceipt.reservationNumber} · {statusLabel(localReceipt.status)}</Heading>
+      <Heading>{localReceipt.reservationNumber} · <ReservationStatusLabel receipt={localReceipt}/></Heading>
       {receiptItems(localReceipt).map((item, index) => <Copy key={index}>{item.productName} · Velikost {item.size}</Copy>)}
       <Copy>{modeLabel(localReceipt.rentalMode)}</Copy>
       <Actions><RouteLink to={routes.reservation}>Otevřít rezervaci</RouteLink></Actions>
@@ -139,7 +139,7 @@ export function AccountReservationsPage() {
        }
        const receipt=entry.reservation;
        return <Panel key={receipt.reservationNumber}>
-        <Copy>Pronájem · {statusLabel(receipt.status)}</Copy>
+        <Copy>Pronájem · <ReservationStatusLabel receipt={receipt}/></Copy>
         <Heading>{formatCalendarDay(receipt.startDate)} – {formatCalendarDay(receipt.endDate)}</Heading>
         <Copy>{receipt.reservationNumber}</Copy>
         {receiptItems(receipt).map((item,index)=><Copy key={index}>{item.productName} · Velikost {item.size}</Copy>)}

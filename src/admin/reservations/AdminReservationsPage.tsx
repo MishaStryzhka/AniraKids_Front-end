@@ -101,10 +101,7 @@ function Badges({ row }: { row: ReservationListItem }) {
   const status = reservationStatus(row.status);
   return (
     <ReservationBadges>
-      <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-      {row.pendingExpired ? (
-        <StatusBadge tone="warning">Čekání vypršelo</StatusBadge>
-      ) : null}
+      <StatusBadge tone={row.pendingExpired ? "warning" : status.tone}>{row.pendingExpired ? "Platnost vypršela" : status.label}</StatusBadge>
     </ReservationBadges>
   );
 }

@@ -1,3 +1,4 @@
+import { useReservationExpiry } from '../booking/useReservationExpiry';
 import {RevolutPayment} from './RevolutPayment';
 import {getRevolutConfig,type RevolutConfig} from '../api/publicApi';
 import { cancellationSummary } from './rentalPolicyCopy';
@@ -158,40 +159,39 @@ export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = t
       if (request.current === controller) {request.current = null;setBusy(false);}
     }
   };
+  const expired = useReservationExpiry(receipt);
   const [cardConfig,setCardConfig]=useState<RevolutConfig|null>(null);
   const [cardSelected,setCardSelected]=useState<{balanceKey:string;kind:'advance'|'full'}|null>(null);
   useEffect(()=>{
     const controller=new AbortController();
+    if (expired) return;
     void getRevolutConfig(controller.signal).then(setCardConfig,()=>{});
     return ()=>controller.abort();
-  },[]);
+  },[expired]);
   useEffect(()=>{setCardSelected(null);},[source.reservationNumber,access?.token]);
   const payment = receipt.payment;
-  const [now, setNow] = useState(Date.now);
+
   const [choice, setChoice] = useState('advance');
   const [method,setMethod]=useState<'online'|'qr'|null>(null);
   useEffect(()=>setMethod(null),[source.reservationNumber,access?.token]);
   useEffect(() => {
     setChoice(payment?.paymentReport?.kind === 'cash' && payment.paymentReport.status === 'pending' ? 'cash' : 'advance');
   }, [receipt.reservationNumber, payment?.advanceBalance, payment?.rentalBalance, payment?.depositHeld, payment?.paymentReport?.kind, payment?.paymentReport?.status]);
-  useEffect(() => {
-    if (!receipt.expiresAt) return;
-    const delay = Date.parse(receipt.expiresAt) - Date.now();
-    if (delay <= 0) {
-      if (now < Date.parse(receipt.expiresAt)) setNow(Date.now());
-      return;
-    }
-    const timer = window.setTimeout(
-      () => setNow(Date.now()),
-      Math.min(delay + 1, 2147483647)
-    );
-    return () => clearTimeout(timer);
-  }, [receipt.expiresAt, now]);
+  if (expired) {
+    return <>
+      <Copy role="status">Platnost rezervace vypršela. Pokud jste již zaplatili, kontaktujte nás s číslem rezervace {receipt.reservationNumber}.</Copy>
+      {receipt.paymentStatus === 'refunded' ? <Copy>Platba byla vrácena.</Copy> :
+        receipt.paymentStatus === 'paid' ? <Copy>Zaplaceno</Copy> :
+        payment && (payment.rentalBalance < receipt.subtotal || payment.depositHeld > 0) ?
+          <Copy>Částečně uhrazeno</Copy> : null}
+      {payment?.lastPayment && <PaymentConfirmationStatus lastPayment={payment.lastPayment}/>}
+      {payment?.cardPayment?.reviewRequired || (payment?.paymentReport?.status === 'pending' && payment.paymentReport.kind !== 'cash')
+        ? <Copy>Platbu prověříme. Neplaťte znovu.</Copy> : null}
+    </>;
+  }
   if (!payment) return null;
-  const expired = receipt.status === 'pending' && Boolean(receipt.expiresAt) &&
-    Date.parse(receipt.expiresAt!) <= now;
   const payable = (receipt.status === 'pending' && Boolean(receipt.expiresAt) &&
-    Date.parse(receipt.expiresAt!) > now) ||
+    Date.parse(receipt.expiresAt!) > Date.now()) ||
     receipt.status === 'confirmed' || receipt.status === 'prepared';
   const advanceInstructions = payable && receipt.status === 'pending' ? payment.paymentInstructions : null;
   const fullInstructions = payable ? payment.fullPaymentInstructions : null;
@@ -273,13 +273,7 @@ export function ReceiptPaymentInformation({ receipt: source, showRentalPrice = t
         onClose={()=>{setCardSelected(null);onUpdated?.();}} /> : null}
       {!cardOpen && !payment.cardPayment?.reviewRequired && access && cardConfig && onlineEnabled && (!payment.paymentOptions||selectedMethod==='online') && payable && !pendingTransfer && !cash && (selected==='advance'?advanceAmount:fullAmount)>0 ?
         <Button disabled={busy} onClick={()=>setCardSelected({balanceKey,kind:selected==='advance'?'advance':'full'})}>Zaplatit online – {formatMoney(selected==='advance'?advanceAmount:fullAmount)}</Button> : null}
-      {cardOpen || payment.cardPayment?.reviewRequired ? null : expired ? (
-        <Copy role="status">
-          Lhůta předběžné rezervace uplynula. Bez našeho potvrzení již termín není blokovaný.
-          Neplaťte podle původního QR kódu. Pokud jste již zaplatili, kontaktujte
-          nás s číslem rezervace; ověříme platbu a dostupnost termínu.
-        </Copy>
-      ) : pendingTransfer ? (
+      {cardOpen || payment.cardPayment?.reviewRequired ? null : pendingTransfer ? (
         <Copy>Platbu ověří AniraKids. Oznámení samo o sobě neznamená přijetí peněz ani potvrzení rezervace.</Copy>
       ) : cash ? (
         <Copy role="status">

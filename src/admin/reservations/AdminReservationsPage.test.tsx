@@ -198,8 +198,8 @@ test('list failure is a recoverable error, not empty data or raw server details'
 test('detail renders authoritative Kč, snapshots, expiration and missing current inventory without availability claims', async () => {
   setup('/admin/rezervace/r1', { reservationBack: { kind: 'calendar' } });
   await screen.findByRole('heading', { name: 'AK-2026-001' });
-  expect(screen.getByText('Čeká na potvrzení')).toBeInTheDocument();
-  expect(screen.getByText('Čekání vypršelo')).toBeInTheDocument();
+  expect(screen.queryByText('Čeká na potvrzení')).not.toBeInTheDocument();
+  expect(screen.getByText('Platnost vypršela')).toBeInTheDocument();
   expect(
     screen.getByText('Aktuální údaje o fyzickém kusu nejsou k dispozici.')
   ).toBeInTheDocument();

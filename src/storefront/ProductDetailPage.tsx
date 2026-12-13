@@ -16,7 +16,8 @@ import { routes } from '../navigation/routes';
 import { getCatalogueReturnTo } from './catalogueNavigation';
 import { getPublicProduct, PublicApiError } from './api/publicApi';
 import { useBooking } from './booking/BookingProvider';
-import { formatMoney, modeLabel, statusLabel } from './booking/bookingModel';
+import { ReservationStatusLabel } from './booking/ReservationStatusLabel';
+import { formatMoney, modeLabel } from './booking/bookingModel';
 import { ProductGallery } from './ProductGallery';
 import {
   Actions,
@@ -209,7 +210,7 @@ export function ProductDetailPage() {
           ) : booking.stored?.kind === 'receipt' ? (
             <Stack>
               <Copy>Předchozí rezervace {booking.stored.receipt.reservationNumber} již byla vytvořena.
-                {' '}Stav: {statusLabel(booking.stored.receipt.status)}. Můžete vytvořit další rezervaci.</Copy>
+                {' '}Stav: <ReservationStatusLabel receipt={booking.stored.receipt}/>. Můžete vytvořit další rezervaci.</Copy>
               <ProductActions>
                 <Button disabled={!rentable || booking.busy} onClick={() => {
                   if (booking.startNew() && booking.chooseProduct(product))

@@ -1,3 +1,4 @@
+import { useReservationExpiry } from './useReservationExpiry';
 import {Skeleton, LoadingStatus} from '../../design-system/components/Skeleton';
 import {BookingSkeleton, DetailSkeleton} from '../LoadingPanels';
 import {PickupLocation} from './PickupLocation';
@@ -138,8 +139,9 @@ export function BookingPage() {
     navigate = useNavigate(),
     location = useLocation(),
     draft = booking.draft;
+  const expired = useReservationExpiry(booking.stored?.kind === 'receipt' ? booking.stored.receipt : null);
   const receiptKey=booking.stored?.kind==='receipt' ? booking.stored.receipt.reservationNumber+':'+(booking.discountAuthToken??'guest') : null;
-  useLiveReservation(receiptKey,booking.refreshStatus);
+  useLiveReservation(expired && booking.receiptVerified ? null : receiptKey,booking.refreshStatus);
   // Keep an already verified checkout mounted during background refreshes.
   const receiptReady=booking.receiptVerified && !booking.error;
   const catalogueReturnTo = getCatalogueReturnTo(location.state, draft?.product.category);
@@ -303,7 +305,7 @@ export function BookingPage() {
             <Panel>
               <Heading>{stored.receipt.reservationNumber}</Heading>
               <Copy role="status">
-                Stav: {statusLabel(stored.receipt.status)}
+                Stav: {expired ? 'Platnost vypršela' : statusLabel(stored.receipt.status)}
               </Copy>
               {receiptItems(stored.receipt).map((item, index) => <div key={index}>
                 <Heading>{item.productName}</Heading><Copy>Velikost {item.size}</Copy>
@@ -322,7 +324,10 @@ export function BookingPage() {
                 </div>
               </Facts>
               <FulfillmentSummary value={stored.receipt}/>
-              {receiptReady ? <>
+              {receiptReady && expired ? <>
+                <ReceiptPaymentInformation receipt={stored.receipt} />
+                <RouteLink to={routes.contact}>Kontakt</RouteLink>
+              </> : receiptReady ? <>
               <PriceSummary roundTrip={stored.receipt.rentalPolicyVersion==='2026-11'} delivery={stored?.kind === 'receipt' ? stored.receipt.shippingPrice : 0}
                 discount={stored.receipt.fittingDiscount}
                 pricing={{
@@ -356,7 +361,7 @@ export function BookingPage() {
                   : stored.receipt.guestAccessToken ? {kind:'guest',token:stored.receipt.guestAccessToken} : undefined} />
               </> : <Copy role="status">{booking.busy ? 'Ověřujeme aktuální cenu a platební údaje…' : 'Platební údaje zobrazíme až po ověření aktuálního stavu rezervace.'}</Copy>}
               {booking.error && !booking.storageBlocked ? <Copy role="alert">{booking.error}</Copy> : null}
-              {(stored.receipt.guestAccessToken || stored.accountId) && (
+              {(!expired || !receiptReady) && (stored.receipt.guestAccessToken || stored.accountId) && (
                 <Actions>
                   <Button disabled={booking.busy} onClick={booking.refreshStatus}>
                     {booking.busy ? 'Ověřování stavu…' : 'Aktualizovat stav rezervace'}

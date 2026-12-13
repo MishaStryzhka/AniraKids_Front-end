@@ -196,12 +196,9 @@ function ReservationDetailView({
             tabIndex={-1}
             aria-label="Aktuální stav rezervace"
           >
-            <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+            <StatusBadge tone={reservation.pendingExpired ? "warning" : status.tone}>{reservation.pendingExpired ? "Platnost vypršela" : status.label}</StatusBadge>
             <StatusBadge tone={payment.tone}>{payment.label}</StatusBadge>
             <ReservationSourceBadge source={reservation.source} />
-            {reservation.pendingExpired ? (
-              <StatusBadge tone="warning">Čekání vypršelo</StatusBadge>
-            ) : null}
           </StatusGroup>
           <ReservationLifecycleControls
             controller={state}

@@ -89,7 +89,7 @@ test('expired pending can confirm; authoritative status changes action and recei
   const confirm = await screen.findByRole('button', {
     name: 'Potvrdit rezervaci',
   });
-  expect(screen.getByText('Čekání vypršelo')).toBeInTheDocument();
+  expect(screen.getByText('Platnost vypršela')).toBeInTheDocument();
   get.mockResolvedValueOnce({
     ...detail,
     status: 'confirmed',

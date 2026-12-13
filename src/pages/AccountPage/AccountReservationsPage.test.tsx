@@ -156,3 +156,13 @@ test('fittings and rentals share one ordered list and navigate to their own deta
  fireEvent.change(screen.getByLabelText('Typ rezervace'),{target:{value:'rental'}});
  expect(mockRead).toHaveBeenLastCalledWith('test-session:1:q=&status=all&sort=newest&kind=rental',expect.any(Function));
 });
+
+test('history distinguishes expired holds from confirmed reservations', () => {
+  mockRead.mockReturnValue({data:{guestEmailAccess:true,total:2,items:[
+    {kind:'rental',reservation:{...receipt,pendingExpired:true}},
+    {kind:'rental',reservation:{...receipt,reservationNumber:'AK-2030-ABC123',status:'confirmed',expiresAt:'2020-01-01T00:00:00Z'}}
+  ]}});
+  view();
+  expect(screen.getByText('Pronájem · Platnost vypršela')).toBeInTheDocument();
+  expect(screen.getByText('Pronájem · Potvrzená')).toBeInTheDocument();
+});

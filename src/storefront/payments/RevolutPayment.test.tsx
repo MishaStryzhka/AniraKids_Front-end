@@ -49,9 +49,11 @@ test('failed cancellation cannot unlock alternative payments',async()=>{
  await screen.findByText(/Stav platby se nepodařilo/);expect(onClose).not.toHaveBeenCalled();
  expect(api.createRevolutOrder).not.toHaveBeenCalled();
 });
-test('active card hides QR/report and keeps cancellation available after expiry',async()=>{
+test('expired hold with an unfinished card order hides all payment actions',async()=>{
  render(<ReceiptPaymentInformation receipt={{...activeReceipt,expiresAt:'2020-01-01T00:00:00Z'}} access={access}/>);
- await screen.findByRole('button',{name:/Zrušit rozpracovanou/});
+ expect(screen.getByRole('status')).toHaveTextContent('Platnost rezervace vypršela');
+ expect(screen.queryByRole('button')).not.toBeInTheDocument();
+ expect(api.syncRevolutPayment).not.toHaveBeenCalled();
  expect(screen.queryByRole('img',{name:/QR platba/})).not.toBeInTheDocument();
  expect(screen.queryByRole('button',{name:'Platbu jsem odeslal/a'})).not.toBeInTheDocument();
  expect(api.createRevolutOrder).not.toHaveBeenCalled();

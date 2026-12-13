@@ -1,3 +1,4 @@
+import { useReservationExpiry } from './useReservationExpiry';
 import {DetailSkeleton} from '../LoadingPanels';
 import styled from 'styled-components';
 import {useAuth} from '../../hooks/useAuth';
@@ -41,7 +42,8 @@ export function BookingStatusPage() {
     if(pathname+search+hash!==canonical)navigate(canonical,{replace:true});
   },[valid,hash,search,pathname,number,token,navigate,accountMode]);
   const result = usePublicRead(valid ? number+(accountMode?auth.token:token) : null, signal => accountMode?getAccountReservationStatus(number,auth.token,signal):getReservationStatus(number, token, signal), true);
-  useLiveReservation(valid?number+(accountMode?auth.token:token):null,()=>{if(!result.loading)result.reload();},false);
+  const expired = useReservationExpiry(result.data);
+  useLiveReservation(valid && !expired?number+(accountMode?auth.token:token):null,()=>{if(!result.loading)result.reload();},false);
   return <Page><Content>
     <Title>Vaše rezervace</Title>
     {(accountMode && auth.isRefreshing) || (valid && result.loading && !result.data) ?
@@ -52,7 +54,7 @@ export function BookingStatusPage() {
           <Button onClick={result.reload}>Zkusit znovu</Button>
         </> : result.data ? <>
           <Heading>{result.data.reservationNumber}</Heading>
-          <Copy><strong>{statusLabel(result.data.status)}</strong></Copy>
+          <Copy><strong>{expired ? 'Platnost vypršela' : statusLabel(result.data.status)}</strong></Copy>
           {receiptItems(result.data).map((item, index) => <div key={index}>
             <Heading>{item.productName}</Heading><Copy>Velikost: {item.size}</Copy>
           </div>)}
@@ -63,11 +65,12 @@ export function BookingStatusPage() {
     </Panel>}
     {result.data && !result.error && valid ? <Panel>
           <ReceiptPaymentInformation receipt={result.data} onUpdated={result.reload} access={accountMode?{kind:'account',token:auth.token}:{kind:'guest',token}} />
-          <Button disabled={result.loading} onClick={result.reload}>{result.loading ? 'Ověřování stavu…' : 'Aktualizovat stav rezervace'}</Button>
-          {!accountMode?<Copy>Tento soukromý odkaz si uložte. Každý, kdo jej získá, může zobrazit stav této rezervace a platební pokyny.</Copy>:null}
+          {expired && <RouteLink to={routes.contact}>Kontakt</RouteLink>}
+          {!expired && <Button disabled={result.loading} onClick={result.reload}>{result.loading ? 'Ověřování stavu…' : 'Aktualizovat stav rezervace'}</Button>}
+          {!expired && !accountMode?<Copy>Tento soukromý odkaz si uložte. Každý, kdo jej získá, může zobrazit stav této rezervace a platební pokyny.</Copy>:null}
     </Panel> : null}
-    <Panel>
+    {!expired && <Panel>
       <RouteLink to={routes.contact}>Kontakt</RouteLink>
-    </Panel>
+    </Panel>}
   </Content></Page>;
 }

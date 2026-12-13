@@ -75,6 +75,7 @@ export type Receipt = Fulfillment & {
   startDate: string;
   endDate: string;
   expiresAt: string | null;
+  pendingExpired?: boolean;
   items?: ReservationItem[];
   item: ReservationItem;
   subtotal: number;
@@ -335,6 +336,7 @@ export function parseReceipt(v: unknown, expected?: Selection & Fulfillment & { 
     ...(r.rentalPolicyVersion==='2026-11'?{rentalPolicyVersion:'2026-11' as const}:{}),
     ...fulfillment,...(r.shippingPrice===undefined?{}:{shippingPrice}),
     ...(isGuestAccessToken(v.guestAccessToken) ? { guestAccessToken: v.guestAccessToken } : {}),
+    ...(r.pendingExpired === true ? { pendingExpired: true } : {}),
     reservationNumber: r.reservationNumber, status: r.status, rentalMode: r.rentalMode,
     startDate: r.startDate, endDate: r.endDate, expiresAt: r.expiresAt as string | null,
     item, ...(r.items === undefined ? {} : { items }),
