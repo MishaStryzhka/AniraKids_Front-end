@@ -148,6 +148,7 @@ test('fittings and rentals share one ordered list and navigate to their own deta
  const fitting={number:'ZK-123456ABCDEF',date:'2030-10-09',time:'16:00',durationMinutes:30,price:200,status:'confirmed',paymentStatus:'paid'};
  mockRead.mockReturnValue({data:{items:[{kind:'fitting',fitting},{kind:'rental',reservation:{...receipt,fulfillmentMethod:'pickup',endDate:'2030-10-12'}}],total:2,guestEmailAccess:true},loading:false});view();
  const links=screen.getAllByRole('link');
+ expect(screen.queryByText(/Celkem rezervací/)).not.toBeInTheDocument();
  expect(links).toHaveLength(2);
  expect(links[0]).toContainElement(screen.getByText('09.10.2030 · 16:00'));
  expect(links[1]).toContainElement(screen.getByText('10.10.2030 – 12.10.2030'));

@@ -97,7 +97,7 @@ export function AccountReservationsPage() {
     ownClaim?.claimed !== localReceipt.reservationNumber);
   return <Page><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:16,flexWrap:'wrap'}}><Title>Moje rezervace</Title>
     <ReservationToolbar value={filters} onChange={value=>{setFilters(value);setPage(1);}}/></div>
-    <section aria-label="Rezervace">
+    <Stack as="section" aria-label="Rezervace">
     {isLoggedIn&&result.data&&!result.data.guestEmailAccess?<FittingLinkRecovery token={token} guestEmailAccess={false} onConnected={()=>{setPage(1);result.reload();}}/>:null}
     {isLoggedIn&&result.data&&!result.data.guestEmailAccess?<details style={{marginBottom:16}}><summary style={{minHeight:44,cursor:'pointer'}}>Chybí rezervace vytvořená bez přihlášení?</summary><Copy>{result.data.guestEmailAccess?'Zobrazujeme také nepřiřazené rezervace se stejným ověřeným e-mailem. Pokud rezervaci nevidíte, zkontrolujte e-mail uvedený v objednávce.':'Rezervace vytvořené bez přihlášení zobrazíme po ověření stejného e-mailu v profilu.'}</Copy>{!result.data.guestEmailAccess?<RouteLink to="/ucet">Ověřit e-mail v profilu</RouteLink>:null}</details>:null}
     {booking?.draftStorageWarning && !booking.stored ? <Copy role="alert">
@@ -113,7 +113,7 @@ export function AccountReservationsPage() {
       {draft.selection.startDate && draft.selection.endDate ? <Copy>
         {formatCalendarDay(draft.selection.startDate)} – {formatCalendarDay(draft.selection.endDate)}
       </Copy> : null}
-      <Actions><RouteLink to={routes.reservation}>Dokončit rezervaci</RouteLink></Actions>
+      <Actions style={{justifyContent:"flex-end"}}><RouteLink to={routes.reservation}>Dokončit rezervaci</RouteLink></Actions>
     </Panel> : null}
     {needsRecovery ? <Panel>
       <Heading>{booking?.accountBlocked ? 'Rezervace vašeho účtu' :
@@ -147,7 +147,6 @@ export function AccountReservationsPage() {
           <RouteLink to={routes.reservation}>Otevřít rezervaci</RouteLink></Actions>
       </Panel> : null}
       {ownClaim?.claimed ? <Copy role="status">Rezervace byla připojena k vašemu účtu.</Copy> : null}
-      {result.data.total > 0 && <Copy>Celkem rezervací: {result.data.total}.</Copy>}
       {result.data.items.length === 0 && (!draft || page > 1) && !needsRecovery && !localReceipt && savedGuestLinks.length === 0 && <Panel>
         <Copy>{page === 1 ? (search||filters.status!=='all'?'Žádná rezervace neodpovídá hledání nebo filtrům.':'Zatím zde nejsou žádné rezervace.') : 'Na této stránce už nejsou žádné rezervace.'}</Copy>
         {page === 1 ? <Actions><RouteLink to={routes.newArrivals}>Prohlédnout nabídku</RouteLink></Actions>
@@ -185,5 +184,5 @@ export function AccountReservationsPage() {
         <Copy>Rezervace vytvořené bez přihlášení otevřete jejich soukromým odkazem.</Copy>
       </details> : null}
     </Stack> : null}
-  </section></Page>;
+  </Stack></Page>;
 }
